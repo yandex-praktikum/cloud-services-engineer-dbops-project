@@ -1,25 +1,34 @@
 name: Main workflow
+
 on:
   push:
     branches:
       - main
+
 jobs:
   migrate:
     runs-on: ubuntu-latest
+
     steps:
     - name: Checkout repository
       uses: actions/checkout@v2
 
-    #### Добавьте шаг с Flyway-миграциями
+    - name: Run Flyway migrations
+      uses: docker://flyway/flyway:12-alpine
+      env:
+        FLYWAY_URL: jdbc:postgresql://${{ secrets.DB_HOST }}:${{ secrets.DB_PORT }}/${{ secrets.DB_NAME }}
+        FLYWAY_USER: ${{ secrets.DB_USER }}
+        FLYWAY_PASSWORD: ${{ secrets.DB_PASSWORD }}
+        FLYWAY_LOCATIONS: filesystem:/github/workspace/migrations 
+      with:
+        args: migrate
 
-    ### Этот шаг оставьте без изменений
     - name: Download and setup autotests binaries
       run: |
         wget -qO- cloud-services-engineer.gitlab.yandexcloud.net/practicum-cloud-services/dbops-autotests/-/package_files/1/download > dbopstest
         chmod +x ./dbopstest
         mv ./dbopstest /usr/local/bin/dbopstest
 
-    ### Этот шаг оставьте без изменений
     - name: Test
       run: |
         dbopstest \
